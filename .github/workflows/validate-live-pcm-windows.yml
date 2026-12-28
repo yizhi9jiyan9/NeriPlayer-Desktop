@@ -41,7 +41,7 @@ jobs:
         run: cargo test --locked -p neri-playback --lib -- live_audio visualization_reads_actual_output
       - name: Check app bridge encoding
         working-directory: src-tauri
-        run: cargo test --locked -p neri-player-desktop --lib -- packs_silent_spectrum
+        run: cargo test --locked -p neri-player-desktop --lib -- live_strips::tests
       - name: Build the Windows executable with the frontend embedded
         working-directory: src-tauri
         run: cargo build --locked -p neri-player-desktop --bin neri-player-desktop --features tauri/custom-protocol
