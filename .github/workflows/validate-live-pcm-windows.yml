@@ -1,0 +1,49 @@
+name: Validate desktop PCM visualizer on Windows
+on:
+  push:
+    branches: [qa/windows-live-pcm]
+permissions:
+  contents: read
+concurrency:
+  group: pcm-windows-validation
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.repository == 'yizhi9jiyan9/NeriPlayer-Desktop'
+    runs-on: windows-2025
+    timeout-minutes: 75
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@eac0f66a48bc4b70a10b9acd4c4e930f835d95ff
+        with:
+          targets: x86_64-pc-windows-msvc
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Check mapping, silence, render capture and lease lifecycle
+        working-directory: src-tauri
+        run: cargo test --locked -p neri-playback --lib -- live_audio visualization_reads_actual_output
+      - name: Check app bridge encoding
+        working-directory: src-tauri
+        run: cargo test --locked -p neri-player-desktop --lib -- packs_silent_spectrum
+      - name: Build the Windows executable with the frontend embedded
+        working-directory: src-tauri
+        run: cargo build --locked -p neri-player-desktop --bin neri-player-desktop --features tauri/custom-protocol
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: neri-live-pcm-windows-x64-test-executable
+          path: src-tauri/target/debug/neri-player-desktop.exe
+          retention-days: 7
+          if-no-files-found: error
