@@ -30,6 +30,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@eac0f66a48bc4b70a10b9acd4c4e930f835d95ff
         with:
           targets: x86_64-pc-windows-msvc
+      - uses: swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4
+        with:
+          workspaces: src-tauri -> target
+          cache-on-failure: true
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Check mapping, silence, render capture and lease lifecycle
